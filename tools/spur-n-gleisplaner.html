@@ -1990,7 +1990,7 @@ function loadTemplateTrasse(H=40){
   // Hauptstrecke, vorne nach rechts beginnend
   const W1=put('W24',1);put(S1);put(S1);put('misce-S104.2');put(S1);put(S1);put(S5);const W3=trail('W24',-1);put('misce-S104.2');
   put('feed-C194.6-30',-1);rep(2,K30,-1);rep(2,S0);rep(3,K30,-1);rep(2,S1);rep(3,S0);put(K30,-1);put(K24,-1);
-  const da=[put(S1),put(S1),put(S1),put(S0)];
+  const da=[put(S1),put(S1),put('misce-S104.2'),put(S0)];
   const lobe=[put(K24,1),put(K30,1),...rep(3,K30,1),put(S1),...rep(3,K30,1),put(K30,1),put(K24,1)];
   const db=[put(S1),put(S0),put(S1),put(S1)];
   const s2=[put(K24,-1),put(K30,-1),put(S1),put(S0),put(S0),...rep(3,K30,-1)],v2=rep(2,S0),s2Up=rep(3,K30,-1);
@@ -2010,16 +2010,15 @@ function loadTemplateTrasse(H=40){
   z=0;for(const pc of up){pc.att.z=z;pc.z0=z;pc.rise=+(H*len(pc)/Lu).toFixed(3);z+=pc.rise}
   ui.cont=keep;rebuild();
   const b=planBB();shiftAll(Math.round((st.board.w-b[0]-b[2])/2),Math.round((st.board.d-b[1]-b[3])/2));
-  // Stadt oben auf der Platte über der rechten Schleife: die Gleise dort (0 mm) liegen verdeckt darunter
-  for(const pc of [...s2,...v2,s2Up[0]])pc.hid=true;rebuild();
-  // Straße von vorne über 3 Bahnübergänge (Eingleisgeräte) in die Stadt, Koordinaten relativ zur Weiche W1
+  // Stadt in der linken Schleife (erhöhte Platte), Straße von vorne über 3 Bahnübergänge im Bahnhof
+  // und einen auf der Diagonale (Eingleisgeräte); Koordinaten relativ zur Weiche W1
   const c0=G.get(W1.id).conns[0],ox=c0.x-273,oy=c0.y-648,P=a=>a.map(q=>[Math.round(q[0]+ox),Math.round(q[1]+oy)]);
-  const hs=[[1040,420,60,40,0],[960,330,50,50,0],[1100,300,45,60,.2],[870,360,55,35,0],[1150,470,50,40,0],[1060,520,70,35,0],[820,280,40,40,0],[1200,380,35,55,0]];
+  const hs=[[250,240,50,40,0],[335,215,45,40,0],[195,330,40,55,0],[245,455,55,40,0],[340,510,50,35,0],[415,300,40,40,.6],[390,455,40,40,0],[180,430,35,45,0]];
   st.deco=[
-    {t:'area',name:'Stadt',z:H,lab:P([[1010,240]])[0],pts:P([[700,232],[1160,198],[1300,258],[1322,420],[1288,560],[1208,610],[760,610],[680,560],[642,470],[652,335]])},
+    {t:'area',name:'Stadt',z:38,lab:P([[232,385]])[0],pts:P([[274,148],[350,168],[410,215],[480,310],[505,366],[470,440],[415,515],[350,565],[274,585],[200,570],[140,525],[110,450],[110,290],[140,205],[200,160]])},
     {t:'area',name:'Bahnhof',z:H,lab:P([[1010,745]])[0],pts:P([[290,628],[1170,628],[1170,792],[290,792]])},
-    {t:'road',z:H,w:32,pts:P([[610,792],[610,622],[760,598],[930,470],[985,420]])},
-    ...hs.map(h=>({t:'house',z:H,x:Math.round(h[0]+ox),y:Math.round(h[1]+oy),w:h[2],h:h[3],r:h[4]})),
+    {t:'road',z:H,w:32,pts:P([[610,792],[610,622],[610,560],[556,497],[442,415],[330,380]])},
+    ...hs.map(h=>({t:'house',z:38,x:Math.round(h[0]+ox),y:Math.round(h[1]+oy),w:h[2],h:h[3],r:h[4]})),
     {t:'house',z:H,x:Math.round(700+ox),y:Math.round(757+oy),w:90,h:34,r:0,hgt:30}];
   st.active=null;ui.sel=null;rebuild();
 }
@@ -2102,7 +2101,7 @@ function openProjects(){saveProject();const idx=projIndex().sort((a,b)=>b.update
      <option value="klk">Kleinstanlage, Kehre zum Schattenbahnhof mit Umfahrgleis, 100 × 60 cm (Fleischmann piccolo, analog)</option>
      <option value="ks2">Kehrschleife mit Bahnhof oben, Wendel, Kehrschleife unten, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="ks">Hundeknochen: 2 Kehrschleifen übereinander, 2-gleisiger Bahnhof, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
-     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, R2-Doppelbogen, Bahnhof oben, Straße mit 3 Bahnübergängen zur Stadt, 140 × 80 cm (Minitrix, analog)</option>
+     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, R2-Doppelbogen, Bahnhof oben, Straße mit 4 Bahnübergängen zur Stadt in der linken Schleife, 140 × 80 cm (Minitrix, analog)</option>
      <option value="s8">Super-8 mit umlaufendem Oval, Verbindung und 2-gleisigem Bahnhof, 120 × 60 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="klnb">Kleinstanlage mit Kehre, alles Fleischmann ohne Bettung, 100 × 60 cm (analog)</option></select></label>
    <div class="acts"><button class="btn primary" id="npGo">Projekt anlegen</button></div>
