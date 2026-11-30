@@ -859,6 +859,22 @@ function poly(pts){ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(sx(q.x),sy(q.
 function pillText(x,y,txt,bg,fg){ctx.font='600 11px Barlow, system-ui, sans-serif';const w=ctx.measureText(txt).width+10;
   ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-8,w,16,8):ctx.rect(x-w/2,y-8,w,16);ctx.fill();
   ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,y+.5)}
+/* ---------- Landschaft (schematisch): Flächen, Straßen, Häuser ---------- */
+// st.deco: [{t:'area',name,z,pts:[[x,y],…]}, {t:'road',z,w,pts:[[x,y],…]}, {t:'house',z,x,y,w,h,r}]
+function drawDeco(){const D=st.deco;if(!D||!D.length)return;const s=view.s;
+  const path=pts=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(sx(q[0]),sy(q[1])):ctx.moveTo(sx(q[0]),sy(q[1])))};
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  for(const d of D)if(d.t==='area'){path(d.pts);ctx.closePath();ctx.fillStyle='rgba(190,178,150,.55)';ctx.fill();
+    ctx.strokeStyle='rgba(120,105,80,.55)';ctx.lineWidth=Math.max(1,2*s);ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
+  for(const d of D)if(d.t==='road'){path(d.pts);ctx.strokeStyle='#77746e';ctx.lineWidth=Math.max(4,(d.w||32)*s);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,1.4*s);ctx.setLineDash([Math.max(3,8*s),Math.max(3,8*s)]);path(d.pts);ctx.stroke();ctx.setLineDash([])}
+  for(const d of D)if(d.t==='house'){ctx.save();ctx.translate(sx(d.x),sy(d.y));ctx.rotate(d.r||0);
+    ctx.fillStyle='#b8664a';ctx.strokeStyle='#7a3f2c';ctx.lineWidth=Math.max(1,1.2*s);ctx.fillRect(-d.w*s/2,-d.h*s/2,d.w*s,d.h*s);ctx.strokeRect(-d.w*s/2,-d.h*s/2,d.w*s,d.h*s);
+    ctx.beginPath();ctx.moveTo(-d.w*s/2,0);ctx.lineTo(d.w*s/2,0);ctx.stroke();ctx.restore()}
+  ctx.fillStyle='rgba(80,68,50,.85)';ctx.font='600 '+Math.max(10,Math.min(16,22*s))+'px Barlow, system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const d of D)if(d.t==='area'&&d.name&&d.lab)ctx.fillText(d.name,sx(d.lab[0]),sy(d.lab[1]));
+  ctx.restore()}
+const decoZ=()=>{const D=(st.deco||[]).filter(d=>d.t==='area');return D.length?Math.min(...D.map(d=>d.z||0)):-1e9};
 function draw(){
   if(!W)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=COL.bg;ctx.fillRect(0,0,W,H);
   const s=view.s,B=st.board;
@@ -879,7 +895,9 @@ function draw(){
 
   const order=[...st.pieces].sort((a,b)=>G.get(a.id).avgz-G.get(b.id).avgz);
   ctx.lineJoin='round';
+  let decoDone=false;const dz=decoZ();
   for(const pc of order){const g=G.get(pc.id),high=g.avgz>=CLEAR*.6;
+    if(!decoDone&&g.avgz>=dz-5){drawDeco();decoDone=true}
     if(ui.sel===pc.id){ctx.strokeStyle=COL.accent;ctx.globalAlpha=.45;ctx.lineWidth=Math.max(8,33*s);ctx.lineCap='round';g.paths.forEach(p=>{poly(p);ctx.stroke()});ctx.globalAlpha=1}
     ctx.lineCap='butt';
     const dimLv=!onLv(pc.id);if(dimLv)ctx.globalAlpha=.16;
@@ -913,6 +931,7 @@ function draw(){
       if(seen.some(q=>Math.hypot(q.x-c.x,q.y-c.y)<20))return;seen.push(c);
       const ox=-Math.sin(c.a)*22,oy=Math.cos(c.a)*22;pillText(sx(c.x)+ox*Math.min(1,s*1.4),sy(c.y)+oy*Math.min(1,s*1.4),fz(c.z),COL.ink,COL.bg)})}}
   // Beschriftung verdeckter Abschnitte (einmal je Abschnitt)
+  if(!decoDone)drawDeco();
   if(s>.25)for(const pc of st.pieces){if(!pc.hid||!onLv(pc.id))continue;const L=links.get(key(pc.id,0));if(L&&byId(L.id)&&byId(L.id).hid)continue;
     const p=G.get(pc.id).paths[0],m=p[Math.floor(p.length/2)];pillText(sx(m.x),sy(m.y),'verdeckt',COL.muted,COL.bg)}
   // Trennstellen & Einspeisungen
@@ -1355,6 +1374,16 @@ function build3D(){
     for(const pc of st.pieces)for(const t of G.get(pc.id).ties){const x=(t[0]+t[2])/2,y=(t[1]+t[3])/2,a=Math.atan2(t[3]-t[1],t[2]-t[0]);
       o.position.set(x,t[4]+3.4,y);o.rotation.set(0,-a,0);o.updateMatrix();im.setMatrixAt(i++,o.matrix)}
     im.castShadow=true;g.add(im)}
+  // Landschaft: Flächen als Platten, Straßen, Häuser
+  for(const d of st.deco||[]){const z=d.z||0;
+    if(d.t==='area'){const sh=new THREE.Shape();d.pts.forEach((q,i)=>i?sh.lineTo(q[0],q[1]):sh.moveTo(q[0],q[1]));
+      const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(2,z),bevelEnabled:false});geo.rotateX(Math.PI/2);geo.translate(0,z,0);
+      const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0xa9b77c}));m.receiveShadow=true;g.add(m)}
+    else if(d.t==='road'){const rb=MB();const dp=[];for(let i=0;i<d.pts.length-1;i++){const a=d.pts[i],b=d.pts[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/10));for(let k=0;k<n;k++)dp.push({x:a[0]+(b[0]-a[0])*k/n,y:a[1]+(b[1]-a[1])*k/n,z})}const e=d.pts[d.pts.length-1];dp.push({x:e[0],y:e[1],z});ribbon(rb,dp,(d.w||32)/2,.6,.6);g.add(rb.mesh(new THREE.MeshLambertMaterial({color:0x6f6c66,side:THREE.DoubleSide})))}
+    else if(d.t==='house'){const hgt=d.hgt||Math.min(d.w,d.h)*.9;const m=new THREE.Mesh(new THREE.BoxGeometry(d.w,hgt,d.h),new THREE.MeshLambertMaterial({color:0xd9c7a8}));
+      m.position.set(d.x,z+hgt/2,d.y);m.rotation.y=-(d.r||0);m.castShadow=true;g.add(m);
+      const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(d.w,d.h)*.62,hgt*.6,4),new THREE.MeshLambertMaterial({color:0xb8664a}));
+      roof.position.set(d.x,z+hgt+hgt*.3,d.y);roof.rotation.y=Math.PI/4-(d.r||0);roof.scale.set(d.w/Math.max(d.w,d.h),1,d.h/Math.max(d.w,d.h));roof.castShadow=true;g.add(roof)}}
   // Pfeiler
   const piers=[];for(const pc of st.pieces){const ge=G.get(pc.id);for(const p of ge.paths){let acc=40;
     for(let i=1;i<p.length;i++){acc+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);if(acc>=90&&p[i].z>6){acc=0;piers.push(p[i])}}}}
@@ -1997,7 +2026,7 @@ function loadTemplateTrasse(H=40){
   const rep=(n,pid,d)=>{const o=[];for(let i=0;i<n;i++)o.push(put(pid,d));return o};
   const S1='S104.2',S5='S54.2',S0='S50',K30='C194.6-30',K24='C194.6-24',Q30='C228.2-30';
   // Hauptstrecke, vorne nach rechts beginnend
-  const W1=put('W24',1);rep(5,S1);put(S5);const W3=trail('W24',-1);put('misce-S104.2');
+  const W1=put('W24',1);put(S1);put(S1);put('misce-S104.2');put(S1);put(S1);put(S5);const W3=trail('W24',-1);put('misce-S104.2');
   put('feed-C194.6-30',-1);rep(2,K30,-1);rep(2,S0);rep(3,K30,-1);rep(2,S1);rep(3,S0);put(K30,-1);put(K24,-1);
   const da=[put(S1),put(S1),put(S1),put(S0)];
   const lobe=[put(K24,1),put(K30,1),...rep(3,K30,1),put(S1),...rep(3,K30,1),put(K30,1),put(K24,1)];
@@ -2005,9 +2034,9 @@ function loadTemplateTrasse(H=40){
   const s2=[put(K24,-1),put(K30,-1),put(S1),put(S0),put(S0),...rep(3,K30,-1)],v2=rep(2,S0),s2Up=rep(3,K30,-1);
   const bk=[...rep(6,S1),put(S5),put(S5)],ol=[...rep(3,Q30,-1),put(S5),put(S5),...rep(3,Q30,-1)];
   // Ausweiche vorne und Stumpfgleis mit Prellbock
-  st.active={type:'conn',id:W1.id,ci:2};put(K24,-1);rep(3,S1);put(S0);
+  st.active={type:'conn',id:W1.id,ci:2};put(K24,-1);put(S1);put('misce-S104.2');put(S1);put(S0);
   const W2=trail('W24',-1);put(K24,-1);
-  st.active={type:'conn',id:W2.id,ci:2};put(K24,1);rep(3,S1);put('buffer-S50');
+  st.active={type:'conn',id:W2.id,ci:2};put(K24,1);put(S1);put('misce-S104.2');put(S1);put('buffer-S50');
   // Höhen: Bahnhof und äußere Strecke oben, hinunter über die linke Schleife, rechte Schleife unten,
   // hinauf über hintere Gerade und R2-Außenbogen
   const len=pc=>lenOf(partOf(pc));
@@ -2019,6 +2048,17 @@ function loadTemplateTrasse(H=40){
   z=0;for(const pc of up){pc.att.z=z;pc.z0=z;pc.rise=+(H*len(pc)/Lu).toFixed(3);z+=pc.rise}
   ui.cont=keep;rebuild();
   const b=planBB();shiftAll(Math.round((st.board.w-b[0]-b[2])/2),Math.round((st.board.d-b[1]-b[3])/2));
+  // Stadt oben auf der Platte über der rechten Schleife: die Gleise dort (0 mm) liegen verdeckt darunter
+  for(const pc of [...s2,...v2,s2Up[0]])pc.hid=true;rebuild();
+  // Straße von vorne über 3 Bahnübergänge (Eingleisgeräte) in die Stadt, Koordinaten relativ zur Weiche W1
+  const c0=G.get(W1.id).conns[0],ox=c0.x-273,oy=c0.y-648,P=a=>a.map(q=>[Math.round(q[0]+ox),Math.round(q[1]+oy)]);
+  const hs=[[1040,420,60,40,0],[960,330,50,50,0],[1100,300,45,60,.2],[870,360,55,35,0],[1150,470,50,40,0],[1060,520,70,35,0],[820,280,40,40,0],[1200,380,35,55,0]];
+  st.deco=[
+    {t:'area',name:'Stadt',z:H,lab:P([[1010,240]])[0],pts:P([[700,232],[1160,198],[1300,258],[1322,420],[1288,560],[1208,610],[760,610],[680,560],[642,470],[652,335]])},
+    {t:'area',name:'Bahnhof',z:H,lab:P([[1010,745]])[0],pts:P([[290,628],[1170,628],[1170,792],[290,792]])},
+    {t:'road',z:H,w:32,pts:P([[610,792],[610,622],[760,598],[930,470],[985,420]])},
+    ...hs.map(h=>({t:'house',z:H,x:Math.round(h[0]+ox),y:Math.round(h[1]+oy),w:h[2],h:h[3],r:h[4]})),
+    {t:'house',z:H,x:Math.round(700+ox),y:Math.round(757+oy),w:90,h:34,r:0,hgt:30}];
   st.active=null;ui.sel=null;rebuild();
 }
 
@@ -2100,7 +2140,7 @@ function openProjects(){saveProject();const idx=projIndex().sort((a,b)=>b.update
      <option value="klk">Kleinstanlage, Kehre zum Schattenbahnhof mit Umfahrgleis, 100 × 60 cm (Fleischmann piccolo, analog)</option>
      <option value="ks2">Kehrschleife mit Bahnhof oben, Wendel, Kehrschleife unten, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="ks">Hundeknochen: 2 Kehrschleifen übereinander, 2-gleisiger Bahnhof, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
-     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, R2-Doppelbogen, Bahnhof oben mit Ausweiche und Stumpfgleis, 140 × 80 cm (Minitrix, analog)</option>
+     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, R2-Doppelbogen, Bahnhof oben, Straße mit 3 Bahnübergängen zur Stadt, 140 × 80 cm (Minitrix, analog)</option>
      <option value="s8">Super-8 mit umlaufendem Oval, Verbindung und 2-gleisigem Bahnhof, 120 × 60 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="klnb">Kleinstanlage mit Kehre, alles Fleischmann ohne Bettung, 100 × 60 cm (analog)</option></select></label>
    <div class="acts"><button class="btn primary" id="npGo">Projekt anlegen</button></div>
