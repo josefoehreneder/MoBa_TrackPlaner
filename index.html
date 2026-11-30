@@ -1984,9 +1984,9 @@ function loadTemplate2E(H=45){
 
 /* ---------- Vorlage: Nachbau Minitrix-Trassenplan, 150 × 80 cm, Minitrix ohne Bettung ---------- */
 // Durchgehende Strecke mit zwei Brücken (+40 mm): vorne Ausweiche (W1 rechts, W3 links) mit Stumpfgleis (W2 links),
-// rechts außen hinauf unter Brücke 2 durch, Diagonale unter Brücke 1, linke Schleife steigt, Diagonale über Brücke 1,
-// rechte Schleife oben über Brücke 2, hintere Gerade und linker Außenbogen fallen zum Bahnhof.
-// Nur Teile aus dem Bestand Super AB + Gleiskonvolut (R1, R1 24°, 104,2 / 54,2 / 50 mm, 2 Weichen links, 1 rechts).
+// rechts außen hinauf unter Brücke 2 durch, Diagonale unter Brücke 1, linke Schleife (R1) steigt, Diagonale über Brücke 1,
+// rechte Schleife oben über Brücke 2, hintere Gerade fällt, linker Außenbogen R2 zweigleisig neben der linken Schleife.
+// Nur Teile aus dem Bestand Super AB + Gleiskonvolut (R1, R1 24°, 6× R2, 104,2 / 54,2 / 50 mm, 2 Weichen links, 1 rechts).
 function loadTemplateTrasse(H=40){
   st={board:{w:1500,d:800},pieces:[],cursor:{x:200,y:650,a:0,z:0},active:{type:'cursor'},nid:1,marks:[],sw:{}};
   const keep=ui.cont;ui.cont=false;rebuild();
@@ -1994,19 +1994,20 @@ function loadTemplateTrasse(H=40){
   const put=(pid,d=1)=>{const pc=placeRaw(M,pid,null,d);st.active={type:'conn',id:pc.id,ci:1};return pc};
   const trail=(pid,d)=>{const pc=placeRaw(M,pid,null,d);pc.k=1;setTransform(pc);rebuild();st.active={type:'conn',id:pc.id,ci:0};return pc};
   const rep=(n,pid,d)=>{const o=[];for(let i=0;i<n;i++)o.push(put(pid,d));return o};
-  const S1='S104.2',S5='S54.2',S0='S50',K30='C194.6-30',K24='C194.6-24';
+  const S1='S104.2',S5='S54.2',S0='S50',K30='C194.6-30',K24='C194.6-24',Q30='C228.2-30';
   // Hauptstrecke, vorne nach rechts beginnend
-  const W1=put('W24',1),fMid=rep(6,S1),W3=trail('W24',-1),fPost=[put(S1),put('misce-S104.2')];
-  const s1Lo=[put('feed-C194.6-30',-1),put(K30,-1),put(K30,-1)],v1=rep(3,S5),s1Up=rep(3,K30,-1);
-  const t1=[put(S1),put(S1),put(S5)],s1Ex=[put(K30,-1),put(K24,-1)],da=rep(4,S1);
-  const lobe=[put(K24,1),put(K30,1),...rep(3,K30,1),put(S1),put(S0),...rep(3,K30,1),put(K30,1),put(K24,1)];
-  const db=rep(4,S1),s2=[put(K24,-1),...rep(4,K30,-1)],v2=rep(3,S5),s2Up=rep(3,K30,-1);
-  const bk=[...rep(7,S1),put(S0)],ol=[...rep(3,K30,-1),put(S1),put(S1),put(S5),...rep(3,K30,-1)];
+  const W1=put('W24',1);rep(5,S1);put(S5);const W3=trail('W24',-1);put(S1);put('misce-S104.2');
+  put('feed-C194.6-30',-1);rep(2,K30,-1);rep(2,S0);rep(3,K30,-1);rep(3,S1);rep(3,S0);put(K30,-1);put(K24,-1);
+  const da=[put(S1),put(S1),put(S1),put(S0)];
+  const lobe=[put(K24,1),put(K30,1),...rep(3,K30,1),put(S1),...rep(3,K30,1),put(K30,1),put(K24,1)];
+  const db=[put(S1),put(S0),put(S1),put(S1)];
+  const s2=[put(K24,-1),put(K30,-1),put(S1),put(S0),put(S0),...rep(3,K30,-1)],v2=rep(2,S0),s2Up=rep(3,K30,-1);
+  const bk=[...rep(6,S1),put(S5),put(S5)],ol=[...rep(3,Q30,-1),put(S5),put(S5),...rep(3,Q30,-1)];
   // Ausweiche vorne und Stumpfgleis mit Prellbock
-  st.active={type:'conn',id:W1.id,ci:2};put(K24,-1);put(S1);put(S1);put(S1);put(S0);put(S0);
+  st.active={type:'conn',id:W1.id,ci:2};put(K24,-1);rep(3,S1);put(S0);
   const W2=trail('W24',-1);put(K24,-1);
-  st.active={type:'conn',id:W2.id,ci:2};put(K24,1);put(S1);put(S1);put(S1);put(S5);put('buffer-S50');
-  // Höhen: Rampe hinauf über die linke Schleife, oben über beide Brücken, hinunter über hintere Gerade und linken Außenbogen
+  st.active={type:'conn',id:W2.id,ci:2};put(K24,1);rep(3,S1);put('buffer-S50');
+  // Höhen: hinauf über die linke Schleife, oben über beide Brücken, hinunter über hintere Gerade und R2-Außenbogen
   const len=pc=>lenOf(partOf(pc));
   const up=[da[2],da[3],...lobe,db[0],db[1]],hi=[db[2],db[3],...s2,...v2,s2Up[0],s2Up[1]],dn=[s2Up[2],...bk,...ol];
   const Lu=up.reduce((a,q)=>a+len(q),0),Ld=dn.reduce((a,q)=>a+len(q),0);
@@ -2097,7 +2098,7 @@ function openProjects(){saveProject();const idx=projIndex().sort((a,b)=>b.update
      <option value="klk">Kleinstanlage, Kehre zum Schattenbahnhof mit Umfahrgleis, 100 × 60 cm (Fleischmann piccolo, analog)</option>
      <option value="ks2">Kehrschleife mit Bahnhof oben, Wendel, Kehrschleife unten, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="ks">Hundeknochen: 2 Kehrschleifen übereinander, 2-gleisiger Bahnhof, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
-     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, Ausweiche und Stumpfgleis, 150 × 80 cm (Minitrix, analog)</option>
+     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, R2-Doppelbogen, Ausweiche und Stumpfgleis, 150 × 80 cm (Minitrix, analog)</option>
      <option value="s8">Super-8 mit umlaufendem Oval, Verbindung und 2-gleisigem Bahnhof, 120 × 60 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="klnb">Kleinstanlage mit Kehre, alles Fleischmann ohne Bettung, 100 × 60 cm (analog)</option></select></label>
    <div class="acts"><button class="btn primary" id="npGo">Projekt anlegen</button></div>
