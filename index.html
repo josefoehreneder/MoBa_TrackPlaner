@@ -860,7 +860,7 @@ function pillText(x,y,txt,bg,fg){ctx.font='600 11px Barlow, system-ui, sans-seri
   ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-8,w,16,8):ctx.rect(x-w/2,y-8,w,16);ctx.fill();
   ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x,y+.5)}
 /* ---------- Landschaft (schematisch): Flächen, Straßen, Häuser ---------- */
-// st.deco: [{t:'area',name,z,pts:[[x,y],…]}, {t:'road',z,w,pts:[[x,y],…]}, {t:'house',z,x,y,w,h,r}]
+// st.deco: [{t:'area',name,z,pts:[[x,y],…]}, {t:'road',z,w,pts:[[x,y],…]}, {t:'house',z,x,y,w,h,r}, {t:'platform',z,x,y,w,h,r}]
 function drawDeco(){const D=st.deco;if(!D||!D.length)return;const s=view.s;
   const path=pts=>{ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(sx(q[0]),sy(q[1])):ctx.moveTo(sx(q[0]),sy(q[1])))};
   ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
@@ -868,6 +868,8 @@ function drawDeco(){const D=st.deco;if(!D||!D.length)return;const s=view.s;
     ctx.strokeStyle='rgba(120,105,80,.55)';ctx.lineWidth=Math.max(1,2*s);ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([])}
   for(const d of D)if(d.t==='road'){path(d.pts);ctx.strokeStyle='#77746e';ctx.lineWidth=Math.max(4,(d.w||32)*s);ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=Math.max(1,1.4*s);ctx.setLineDash([Math.max(3,8*s),Math.max(3,8*s)]);path(d.pts);ctx.stroke();ctx.setLineDash([])}
+  for(const d of D)if(d.t==='platform'){ctx.save();ctx.translate(sx(d.x),sy(d.y));ctx.rotate(d.r||0);ctx.fillStyle='#cfcabe';ctx.strokeStyle='#8a8478';ctx.lineWidth=Math.max(1,1.2*s);
+    ctx.fillRect(-d.w*s/2,-d.h*s/2,d.w*s,d.h*s);ctx.strokeRect(-d.w*s/2,-d.h*s/2,d.w*s,d.h*s);ctx.restore()}
   for(const d of D)if(d.t==='house'){ctx.save();ctx.translate(sx(d.x),sy(d.y));ctx.rotate(d.r||0);
     ctx.fillStyle='#b8664a';ctx.strokeStyle='#7a3f2c';ctx.lineWidth=Math.max(1,1.2*s);ctx.fillRect(-d.w*s/2,-d.h*s/2,d.w*s,d.h*s);ctx.strokeRect(-d.w*s/2,-d.h*s/2,d.w*s,d.h*s);
     ctx.beginPath();ctx.moveTo(-d.w*s/2,0);ctx.lineTo(d.w*s/2,0);ctx.stroke();ctx.restore()}
@@ -1380,6 +1382,7 @@ function build3D(){
       const geo=new THREE.ExtrudeGeometry(sh,{depth:Math.max(2,z),bevelEnabled:false});geo.rotateX(Math.PI/2);geo.translate(0,z,0);
       const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:0xa9b77c}));m.receiveShadow=true;g.add(m)}
     else if(d.t==='road'){const rb=MB();const dp=[];for(let i=0;i<d.pts.length-1;i++){const a=d.pts[i],b=d.pts[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/10));for(let k=0;k<n;k++)dp.push({x:a[0]+(b[0]-a[0])*k/n,y:a[1]+(b[1]-a[1])*k/n,z})}const e=d.pts[d.pts.length-1];dp.push({x:e[0],y:e[1],z});ribbon(rb,dp,(d.w||32)/2,.6,.6);g.add(rb.mesh(new THREE.MeshLambertMaterial({color:0x6f6c66,side:THREE.DoubleSide})))}
+    else if(d.t==='platform'){const m=new THREE.Mesh(new THREE.BoxGeometry(d.w,5,d.h),new THREE.MeshLambertMaterial({color:0xc9c4b8}));m.position.set(d.x,z+2.5,d.y);m.rotation.y=-(d.r||0);m.receiveShadow=true;g.add(m)}
     else if(d.t==='house'){const hgt=d.hgt||Math.min(d.w,d.h)*.9;const m=new THREE.Mesh(new THREE.BoxGeometry(d.w,hgt,d.h),new THREE.MeshLambertMaterial({color:0xd9c7a8}));
       m.position.set(d.x,z+hgt/2,d.y);m.rotation.y=-(d.r||0);m.castShadow=true;g.add(m);
       const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(d.w,d.h)*.62,hgt*.6,4),new THREE.MeshLambertMaterial({color:0xb8664a}));
@@ -2026,17 +2029,18 @@ function loadTemplateTrasse(H=40){
   const rep=(n,pid,d)=>{const o=[];for(let i=0;i<n;i++)o.push(put(pid,d));return o};
   const S1='S104.2',S5='S54.2',S0='S50',K30='C194.6-30',K24='C194.6-24',Q30='C228.2-30';
   // Hauptstrecke, vorne nach rechts beginnend
-  const W1=put('W24',1);put(S1);put(S1);put('misce-S104.2');put(S1);put(S1);put(S5);const W3=trail('W24',-1);put('misce-S104.2');
+  const W1=put('W24',1);put(S1);put('misce-S104.2');put(S1);put(S1);put(S1);put(S5);put(S1);const W3=trail('W24',-1);
   put('feed-C194.6-30',-1);rep(2,K30,-1);rep(2,S0);rep(3,K30,-1);rep(2,S1);rep(3,S0);put(K30,-1);put(K24,-1);
   const da=[put(S1),put(S1),put(S1),put(S0)];
   const lobe=[put(K24,1),put(K30,1),...rep(3,K30,1),put(S1),...rep(3,K30,1),put(K30,1),put(K24,1)];
   const db=[put(S1),put(S0),put(S1),put(S1)];
   const s2=[put(K24,-1),put(K30,-1),put(S1),put(S0),put(S0),...rep(3,K30,-1)],v2=rep(2,S0),s2Up=rep(3,K30,-1);
   const bk=[...rep(6,S1),put(S5),put(S5)],ol=[...rep(3,Q30,-1),put(S5),put(S5),...rep(3,Q30,-1)];
-  // Ausweiche vorne und Stumpfgleis mit Prellbock
-  st.active={type:'conn',id:W1.id,ci:2};put(K24,-1);put(S1);put('misce-S104.2');put(S1);put(S0);
-  const W2=trail('W24',-1);put(K24,-1);
-  st.active={type:'conn',id:W2.id,ci:2};put(K24,1);put(S1);put('misce-S104.2');put(S1);put('buffer-S50');
+  // Ausweiche vorne mit 55,6 mm Gleisabstand (je ein 54,2-mm-Gleis zwischen Weiche und Gegenbogen) für den Bahnsteig
+  // zwischen den Gleisen, Stumpfgleis mit Prellbock
+  st.active={type:'conn',id:W1.id,ci:2};put(S5);put(K24,-1);put('misce-S104.2');put(S1);put(S1);put(S5);
+  const W2=trail('W24',-1);put(K24,-1);put(S5);
+  st.active={type:'conn',id:W2.id,ci:2};put(K24,1);put(S1);put(S1);put('misce-S104.2');put('buffer-S50');
   // Höhen: Bahnhof und äußere Strecke oben, hinunter über die linke Schleife, rechte Schleife unten,
   // hinauf über hintere Gerade und R2-Außenbogen
   const len=pc=>lenOf(partOf(pc));
@@ -2055,10 +2059,11 @@ function loadTemplateTrasse(H=40){
   const hs=[[1040,420,60,40,0],[960,330,50,50,0],[1100,300,45,60,.2],[870,360,55,35,0],[1150,470,50,40,0],[1060,520,70,35,0],[820,280,40,40,0],[1200,380,35,55,0]];
   st.deco=[
     {t:'area',name:'Stadt',z:H,lab:P([[1010,240]])[0],pts:P([[700,232],[1160,198],[1300,258],[1322,420],[1288,560],[1208,610],[760,610],[680,560],[642,470],[652,335]])},
-    {t:'area',name:'Bahnhof',z:H,lab:P([[1010,745]])[0],pts:P([[290,628],[1170,628],[1170,792],[290,792]])},
-    {t:'road',z:H,w:32,pts:P([[610,792],[610,622],[760,598],[930,470],[985,420]])},
+    {t:'area',name:'Bahnhof',z:H,lab:P([[1040,760]])[0],pts:P([[290,628],[1170,628],[1170,792],[290,792]])},
+    {t:'road',z:H,w:32,pts:P([[533,795],[533,615],[620,560],[760,520],[930,470],[985,420]])},
+    {t:'platform',z:H,x:Math.round(752+ox),y:Math.round(676+oy),w:375,h:36,r:0},
     ...hs.map(h=>({t:'house',z:H,x:Math.round(h[0]+ox),y:Math.round(h[1]+oy),w:h[2],h:h[3],r:h[4]})),
-    {t:'house',z:H,x:Math.round(700+ox),y:Math.round(757+oy),w:90,h:34,r:0,hgt:30}];
+    {t:'house',z:H,x:Math.round(857+ox),y:Math.round(595+oy),w:135,h:78,r:0,hgt:45}];
   st.active=null;ui.sel=null;rebuild();
 }
 
@@ -2140,7 +2145,7 @@ function openProjects(){saveProject();const idx=projIndex().sort((a,b)=>b.update
      <option value="klk">Kleinstanlage, Kehre zum Schattenbahnhof mit Umfahrgleis, 100 × 60 cm (Fleischmann piccolo, analog)</option>
      <option value="ks2">Kehrschleife mit Bahnhof oben, Wendel, Kehrschleife unten, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="ks">Hundeknochen: 2 Kehrschleifen übereinander, 2-gleisiger Bahnhof, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
-     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, R2-Doppelbogen, Bahnhof oben, Straße mit 3 Bahnübergängen zur Stadt, 140 × 80 cm (Minitrix, analog)</option>
+     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, Bahnhof oben mit Mittelbahnsteig, Straße zur Stadt, 140 × 80 cm (Minitrix, analog)</option>
      <option value="s8">Super-8 mit umlaufendem Oval, Verbindung und 2-gleisigem Bahnhof, 120 × 60 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="klnb">Kleinstanlage mit Kehre, alles Fleischmann ohne Bettung, 100 × 60 cm (analog)</option></select></label>
    <div class="acts"><button class="btn primary" id="npGo">Projekt anlegen</button></div>
