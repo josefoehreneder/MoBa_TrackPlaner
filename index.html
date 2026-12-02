@@ -2029,7 +2029,7 @@ function loadTemplate2E(H=45){
 // hintere Gerade und linker Außenbogen R2 (zweigleisig neben der linken Schleife) steigen zum Bahnhof.
 // Nur Teile aus dem Bestand Super AB + Gleiskonvolut (R1, R1 24°, 6× R2, 104,2 / 54,2 / 50 mm, 2 Weichen links, 1 rechts).
 function loadTemplateTrasse(H=40){
-  st={board:{w:1400,d:800},pieces:[],cursor:{x:200,y:650,a:0,z:0},active:{type:'cursor'},nid:1,marks:[],sw:{}};
+  st={board:{w:1400,d:750},pieces:[],cursor:{x:200,y:620,a:0,z:0},active:{type:'cursor'},nid:1,marks:[],sw:{}};
   const keep=ui.cont;ui.cont=false;rebuild();
   const M='minitrix';
   const put=(pid,d=1)=>{const pc=placeRaw(M,pid,null,d);st.active={type:'conn',id:pc.id,ci:1};return pc};
@@ -2063,7 +2063,7 @@ function loadTemplateTrasse(H=40){
   // Stadt oben auf der Platte über der rechten Schleife: die Gleise dort (0 mm) liegen verdeckt darunter
   for(const pc of [db[3],...s2,...v2,s2Up[0]])pc.hid=true;rebuild();
   // Straße aus der Stadt über 2 Bahnübergänge (Eingleisgeräte auf den Diagonalen) in die linke Schleife, dort bergab zum Tunnel; Koordinaten relativ zur Weiche W1
-  const c0=G.get(W1.id).conns[0],ox=c0.x-273,oy=c0.y-648,P=a=>a.map(q=>[Math.round(q[0]+ox),Math.round(q[1]+oy)]);
+  const c0=G.get(W1.id).conns[0],ox=c0.x-273,oy=c0.y-648,P=a=>a.map(q=>[Math.max(0,Math.min(st.board.w,Math.round(q[0]+ox))),Math.max(0,Math.min(st.board.d,Math.round(q[1]+oy)))]);
   const hs=[[1040,420,60,40,0],[960,330,50,50,0],[1100,300,45,60,.2],[870,360,55,35,0],[1150,470,50,40,0],[1060,520,70,35,0],[820,280,40,40,0],[1200,380,35,55,0]];
   st.deco=[
     {t:'area',name:'Stadt',z:H,lab:P([[1010,240]])[0],pts:P([[700,232],[1160,198],[1300,258],[1322,420],[1288,560],[1208,610],[760,610],[680,560],[642,470],[652,335]])},
@@ -2154,7 +2154,7 @@ function openProjects(){saveProject();const idx=projIndex().sort((a,b)=>b.update
      <option value="klk">Kleinstanlage, Kehre zum Schattenbahnhof mit Umfahrgleis, 100 × 60 cm (Fleischmann piccolo, analog)</option>
      <option value="ks2">Kehrschleife mit Bahnhof oben, Wendel, Kehrschleife unten, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="ks">Hundeknochen: 2 Kehrschleifen übereinander, 2-gleisiger Bahnhof, 130 × 50 cm (Fleischmann ohne Bettung, analog)</option>
-     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, Bahnhof oben mit Mittelbahnsteig, Stadt, Straße in die linke Schleife zum Tunnel, 140 × 80 cm (Minitrix, analog)</option>
+     <option value="tr">Nachbau Minitrix-Trassenplan: durchgehend mit 2 Brücken, Bahnhof oben mit Mittelbahnsteig, Stadt, Straße in die linke Schleife zum Tunnel, 140 × 75 cm (Minitrix, analog)</option>
      <option value="s8">Super-8 mit umlaufendem Oval, Verbindung und 2-gleisigem Bahnhof, 120 × 60 cm (Fleischmann ohne Bettung, analog)</option>
      <option value="klnb">Kleinstanlage mit Kehre, alles Fleischmann ohne Bettung, 100 × 60 cm (analog)</option></select></label>
    <div class="acts"><button class="btn primary" id="npGo">Projekt anlegen</button></div>
