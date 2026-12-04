@@ -2052,7 +2052,7 @@ function loadTemplateTrasseDurch(H=40){
   const lobe=[put(K24,1),put(K30,1),...rep(3,K30,1),put(S1),...rep(3,K30,1),put(K30,1),put(K24,1)];
   const db=[put('misce-S104.2'),put(S5),put(S1),put(S5)],W7=put('W24',1);
   const s2=[W7,put(K24,-1),put(K30,-1),put(S0),put(S0),put(K30,-1),put(K30,-1),put(S0),put(K30,-1)],W8=trail('W24',-1),v2=[W8],s2Up=rep(3,K30,-1);
-  const bk=[put('misce-S104.2'),...rep(3,S1),...rep(5,S5)],ol=[...rep(3,Q30,-1),put(S5),put(S5),...rep(3,Q30,-1)];
+  const bk=[put('misce-S104.2'),...rep(4,S1),...rep(3,S5)],ol=[put(K30,-1),put(S5),put(K30,-1),put(Q30,-1),put(S1),put(K30,-1),put(K30,-1),put(S5),put(K30,-1)];
   // Ausweiche vorne mit 55,6 mm Gleisabstand (je ein 54,2-mm-Gleis zwischen Weiche und Gegenbogen) für den Bahnsteig
   // zwischen den Gleisen, Stumpfgleis mit Prellbock
   st.active={type:'conn',id:W1.id,ci:2};put(S5);put(K24,-1);rep(3,S1);put(S5);
