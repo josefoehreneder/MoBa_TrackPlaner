@@ -2097,7 +2097,7 @@ function loadTemplateTrasseDurch(H=40){
   const W2=trail('W24',-1);put(K24,-1);put(S5);
   st.active={type:'conn',id:W2.id,ci:2};put(K24,1);rep(3,S1);put('buffer-S50');
   // Schattenbahnhof unten, durchfahrbar: inneres Gleis = untere Schleife, äußeres Gleis von W7 (rechts, auf der Diagonale) außen herum bis W8 (links, rechte Gerade)
-  st.active={type:'conn',id:W7.id,ci:2};const sa=[put(K24,-1),put(S5),put(K30,-1),put(K30,-1),put(K24,-1),put(S1),put(K24,-1),put(S5),put(K30,-1),put(K30,-1)];
+  st.active={type:'conn',id:W7.id,ci:2};const sa=[put(Q30,-1),put(K24,-1),put(S1),put(K24,-1),put(Q30,-1),put(S5),put(Q30,-1),put(K24,-1),put(Q30,-1),put(S5)];
   // Anschlussgleis in die Stadt von der hinteren Oberstrecke (W4 links)
   st.active={type:'conn',id:W4.id,ci:2};const an=[put(K24,1),put(S1),put(S5),put('buffer-S50')];
   // Höhen: Bahnhof und äußere Strecke oben, hinunter über die linke Schleife, rechte Schleife unten,
